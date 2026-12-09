@@ -445,7 +445,7 @@ $("#tblK").innerHTML = "<thead><tr><th class='num'>k</th><th class='num'>Silhuet
   const FE = [["tempo_total", "tempo total"], ["tempo_por_etapa", "tempo / etapa"], ["n_etapas", "nº etapas"], ["etapa_max", "etapa máxima"], ["n_situacoes", "nº situações"], ["dias", "dias"], ["eventos_por_etapa", "eventos / etapa"], ["eficiencia_media", "eficiência"], ["taxa_retrocesso", "taxa retrocesso"], ["progresso_medio", "progresso"], ["ajuda_por_etapa", "ajuda / etapa"], ["desenho_por_etapa", "desenho / etapa"], ["pausas_por_etapa", "pausas / etapa"]];
   const cw = 92, rh = 24, L = 120, T = 28, W = L + cw * 4, H = T + rh * FE.length;
   const svg = svgFor($("#chHeat"), W, H);
-  ORDEM.forEach((c, j) => { const t = el("text", { x: L + j * cw + cw / 2, y: 16, "text-anchor": "middle", class: "lbl" }, svg); t.textContent = CL[c].nome.split(" ")[0]; });
+  ORDEM.forEach((c, j) => { const t = el("text", { x: L + j * cw + cw / 2, y: 16, "text-anchor": "middle", class: "lbl" }, svg); t.textContent = { 0: "Dificuldade", 1: "Persistentes", 2: "Exploradores", 3: "Regulares" }[c]; });
   FE.forEach(([f, nm], i) => {
     el("text", { x: L - 8, y: T + i * rh + rh / 2 + 4, "text-anchor": "end" }, svg).textContent = nm;
     ORDEM.forEach((c, j) => {
