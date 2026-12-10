@@ -219,7 +219,7 @@ td.param { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11p
     <div class="tbl-wrap" style="max-height:60vh"><table id="tblAlunosCru"></table></div>
 
     <h2>Eventos</h2>
-    <p class="note">Log de interações dos alunos (perfil docente excluído). Datas exatas não são publicadas: "Dia" conta a partir do primeiro evento do aluno (dia 1) e "Hora" é a hora local. "Intervalo" é o tempo desde o evento anterior do mesmo aluno.</p>
+    <p class="note">Log de interações dos alunos (perfil docente excluído). Datas exatas não são publicadas: "Dia" conta a partir do primeiro evento do aluno (dia 1) e "Hora" é a hora local. "Intervalo" é o tempo desde o evento anterior mostrado do mesmo aluno. Login, logout, menus e confirmações repetidas (marcar o EPI, escolher o motivo da pausa) ficam de fora. <span id="eTotal"></span></p>
     <div class="filters">
       <select id="eAluno" aria-label="Aluno"></select>
       <select id="eSit" aria-label="Situação de aprendizagem"></select>
@@ -427,7 +427,7 @@ legend($("#lgPca"), ORDEM.map((c) => [CL[c].nome, CL[c].cor]));
 })();
 
 // ---------- dados crus
-const AL = D.alunos, EV = D.eventos, DIC = EV.dic;
+const AL = D.alunos;
 const ACAO = (s) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const opts = (sel, todos, vals, fmt = (v) => v) => { sel.innerHTML = `<option value="">${todos}</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join(""); };
 function baixarCSV(nome, cab, linhas) {
@@ -465,26 +465,38 @@ let alFiltrados = AL;
 stAl.render = () => {
   const q = $("#fAluno").value.trim().toLowerCase(), cu = $("#fCurso").value, pe = $("#fPerfil").value;
   alFiltrados = AL.filter((a) => (!q || a.cod.toLowerCase().includes(q) || a.turma.toLowerCase().includes(q)) && (!cu || a.curso === cu) && (!pe || a.perfil === pe));
-  alFiltrados = tabela($("#tblAlunosCru"), COLS_AL, alFiltrados, stAl, (a) => { stAl.sel = a.cod; $("#eAluno").value = a.cod; stEv.pag = 0; stAl.render(); stEv.render(); $("#tblEventos").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  alFiltrados = tabela($("#tblAlunosCru"), COLS_AL, alFiltrados, stAl, (a) => { stAl.sel = a.cod; if (evProntos) { $("#eAluno").value = a.cod; stEv.pag = 0; stEv.render(); } else { stAl.pend = a.cod; carregarEventos(); } stAl.render(); $("#tblEventos").scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("#cAlunos").textContent = `${alFiltrados.length} de ${AL.length} alunos`;
 };
 ["#fAluno", "#fCurso", "#fPerfil"].forEach((s) => $(s).addEventListener("input", stAl.render));
 $("#csvAlunos").addEventListener("click", () => baixarCSV("smartlab_alunos.csv", COLS_AL.map((c) => c.l), alFiltrados.map((a) => COLS_AL.map((c) => a[c.k]))));
 stAl.render();
 
-// eventos
-const EVR = EV.linhas.map((r) => ({ aluno: AL[r[0]].cod, dia: r[1], hora: r[2], intervalo: r[3], acao: DIC.acao[r[4]] ?? "", categoria: DIC.categoria[r[5]] ?? "", sit: DIC.situacao_aprendizagem[r[6]] ?? "", etapa: DIC.etapa[r[7]] ?? "", passo: r[8], params: r[9] }));
+// eventos: eventos.js só é baixado quando a aba "Dados crus" é aberta
+let EVR = [], DIC = null, evProntos = false;
+const stEv = { sort: null, pag: 0, render: () => {} };
+function carregarEventos() {
+  if (carregarEventos.p) return carregarEventos.p;
+  $("#cEventos").textContent = "Carregando eventos…";
+  carregarEventos.p = new Promise((ok, falha) => { const s = document.createElement("script"); s.src = "eventos.js"; s.onload = ok; s.onerror = falha; document.head.appendChild(s); })
+    .then(() => { iniciarEventos(window.EVENTOS); })
+    .catch(() => { $("#cEventos").textContent = "Não foi possível carregar os eventos. Recarregue a página."; carregarEventos.p = null; });
+  return carregarEventos.p;
+}
+function iniciarEventos(EV) {
+DIC = EV.dic;
+EVR = EV.linhas.map((r) => ({ aluno: AL[r[0]].cod, dia: r[1], hora: r[2], intervalo: r[3], acao: DIC.acao[r[4]] ?? "", categoria: DIC.categoria_da_acao[r[4]] ?? "", sit: DIC.situacao_aprendizagem[r[5]] ?? "", etapa: DIC.etapa[r[6]] ?? "", passo: r[7], params: r[8] }));
+$("#eTotal").textContent = `O log original tem ${num(EV.total_log, 0)} eventos; ${num(EV.total_log - EVR.length, 0)} de sistema e de confirmação repetida ficaram de fora.`;
 const COLS_EV = [
   { k: "aluno", l: "Aluno" }, { k: "dia", l: "Dia", num: 1, fmt: (v) => num(v, 0) }, { k: "hora", l: "Hora" },
   { k: "intervalo", l: "Intervalo", num: 1, fmt: (v) => v == null ? "—" : v < 60 ? v + " s" : v < 3600 ? Math.round(v / 60) + " min" : v < 86400 ? num(v / 3600, 1) + " h" : num(v / 86400, 0) + " d" },
   { k: "categoria", l: "Categoria" }, { k: "acao", l: "Ação", fmt: (v) => esc(ACAO(v)) }, { k: "sit", l: "Situação" },
-  { k: "etapa", l: "Etapa" }, { k: "passo", l: "Passo" }, { k: "params", l: "Parâmetros", fmt: (v) => `<span class="param">${esc(v)}</span>` },
+  { k: "etapa", l: "Etapa" }, { k: "passo", l: "Passo" }, { k: "params", l: "Detalhe", fmt: (v) => `<span class="param">${esc(v)}</span>` },
 ];
 const POR_PAG = 100;
-const stEv = { sort: null, pag: 0 };
 opts($("#eAluno"), "Todos os alunos", AL.map((a) => a.cod));
 opts($("#eSit"), "Todas as situações", DIC.situacao_aprendizagem);
-opts($("#eCat"), "Todas as categorias", DIC.categoria, ACAO);
+opts($("#eCat"), "Todas as categorias", [...new Set(DIC.categoria_da_acao)].sort(), ACAO);
 opts($("#eAcao"), "Todas as ações", DIC.acao, ACAO);
 let evFiltrados = EVR;
 stEv.render = () => {
@@ -505,8 +517,11 @@ stEv.render = () => {
 $("#eLimpar").addEventListener("click", () => { ["#eAluno", "#eSit", "#eCat", "#eAcao"].forEach((s) => { $(s).value = ""; }); stAl.sel = null; stEv.sort = null; stEv.pag = 0; stAl.render(); stEv.render(); });
 $("#pgAnt").addEventListener("click", () => { stEv.pag--; stEv.render(); });
 $("#pgProx").addEventListener("click", () => { stEv.pag++; stEv.render(); });
-$("#csvEventos").addEventListener("click", () => baixarCSV("smartlab_eventos.csv", ["Aluno", "Dia", "Hora", "Intervalo (s)", "Categoria", "Ação", "Situação", "Etapa", "Passo", "Parâmetros"], evFiltrados.map((e) => [e.aluno, e.dia, e.hora, e.intervalo, e.categoria, e.acao, e.sit, e.etapa, e.passo, e.params])));
+$("#csvEventos").addEventListener("click", () => baixarCSV("smartlab_eventos.csv", ["Aluno", "Dia", "Hora", "Intervalo (s)", "Categoria", "Ação", "Situação", "Etapa", "Passo", "Detalhe"], evFiltrados.map((e) => [e.aluno, e.dia, e.hora, e.intervalo, e.categoria, e.acao, e.sit, e.etapa, e.passo, e.params])));
 stEv.render();
+evProntos = true;
+if (stAl.pend) { $("#eAluno").value = stAl.pend; stAl.pend = null; stEv.render(); }
+}
 
 // ---------- tabs
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -514,6 +529,7 @@ function select(btn, push = true) {
   tabs.forEach((b) => { const on = b === btn; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#" + b.getAttribute("aria-controls")).hidden = !on; });
   if (push) history.replaceState(null, "", "#" + btn.id.slice(2));
   try { localStorage.setItem("smartlab-tab", btn.id); } catch (e) {}
+  if (btn.id === "b-dados") carregarEventos();
 }
 tabs.forEach((b, i) => {
   b.addEventListener("click", () => select(b));
