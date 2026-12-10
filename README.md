@@ -3,7 +3,8 @@
 Painel somente leitura com a análise do log do SmartLab Studio de usinagem (abr–nov/2026):
 indicadores de uso por etapa e segmentação k-means (k = 4) dos alunos.
 
-- Aba "Dados crus": uma linha por aluno e o log de eventos (sem login, logout, menus e confirmações
+- Aba "Dados crus": colunas do CSV de entrada com um trecho real mascarado, exemplos da tabela aluno × etapa,
+  uma linha por aluno e o log de eventos (sem login, logout, menus e confirmações
   repetidas), com filtros e exportação CSV. O log fica em `eventos.js` e só é baixado ao abrir a aba.
 - Alunos anonimizados ("Aluno NNN", código aleatório). Nomes, e-mails e o perfil docente não são publicados.
 - Datas exatas não são publicadas: cada evento traz o dia relativo ao primeiro evento do aluno e a hora do dia.

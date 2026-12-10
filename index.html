@@ -207,6 +207,17 @@ td.param { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11p
 
   <!-- ===================== DADOS CRUS ===================== -->
   <section role="tabpanel" id="t-dados" aria-labelledby="b-dados" hidden>
+    <h2>Dados de entrada</h2>
+    <p class="note">O export do SmartLab Studio é um CSV com uma linha por evento: 10.726 linhas e 17 colunas, incluindo os eventos de docentes. Estas são as colunas e o que o painel faz com cada uma.</p>
+    <div class="tbl-wrap"><table id="tblColunas"></table></div>
+    <h3 style="margin-top:16px">Trecho do CSV original</h3>
+    <p class="note" id="notaTrecho"></p>
+    <div class="tbl-wrap"><table id="tblTrecho"></table></div>
+
+    <h2>Tabela aluno × etapa</h2>
+    <p class="note">O CSV é agregado numa linha por aluno, situação e etapa (<code>analise/features.py</code>). É a base dos indicadores, do rótulo "abaixo da média" e do clustering. Exemplos: as etapas do aluno do trecho acima e de um aluno de cada outro perfil.</p>
+    <div class="tbl-wrap"><table id="tblEtapas"></table></div>
+
     <h2>Alunos</h2>
     <p class="note">Uma linha por aluno. O código "Aluno NNN" é aleatório e não tem relação com o nome. Clique numa linha para ver os eventos desse aluno. Clique no cabeçalho para ordenar.</p>
     <div class="filters">
@@ -427,6 +438,20 @@ legend($("#lgPca"), ORDEM.map((c) => [CL[c].nome, CL[c].cor]));
 })();
 
 // ---------- dados crus
+// entrada: colunas do CSV, trecho original e tabela aluno x etapa
+(() => {
+  const E = D.entrada;
+  $("#tblColunas").innerHTML = "<thead><tr><th>Coluna</th><th>Conteúdo</th><th>No painel</th></tr></thead><tbody>" +
+    E.colunas.map((c) => `<tr><td><code>${esc(c.nome)}</code></td><td style="white-space:normal">${esc(c.descr)}</td><td>${esc(c.publicado)}</td></tr>`).join("") + "</tbody>";
+  $("#notaTrecho").textContent = `${E.linhas.length} eventos seguidos do ${E.aluno} (perfil Com dificuldade), escolhidos por cobrir o maior número de ações diferentes. Nome, e-mail e data foram mascarados como no resto do painel; o resto está como no arquivo.`;
+  const nomes = E.colunas.map((c) => c.nome), json = new Set(["laboratorio", "turma", "parametros"]);
+  $("#tblTrecho").innerHTML = "<thead><tr>" + nomes.map((n) => `<th>${n}</th>`).join("") + "</tr></thead><tbody>" +
+    E.linhas.map((l) => "<tr>" + nomes.map((n) => json.has(n) ? `<td class="param">${esc(l[n])}</td>` : `<td>${esc(l[n])}</td>`).join("") + "</tr>").join("") + "</tbody>";
+  const C = [["aluno", "Aluno"], ["perfil", "Perfil"], ["situacao_aprendizagem", "Situação"], ["etapa", "Etapa"], ["k", "k", 0], ["tempo", "Tempo (min)", 1, (v) => num(v / 60, 1)], ["eventos", "Eventos", 0], ["passo_max", "Passo máx.", 0], ["progresso", "Progresso", 2], ["avancos", "Avanços", 0], ["retrocessos", "Retrocessos", 0], ["saltos", "Saltos", 0], ["ajuda", "Ajuda", 0], ["desenho", "Desenho", 0], ["pausas", "Pausas", 0], ["eficiencia", "Eficiência", 2], ["z_tempo", "z tempo", 2], ["z_eficiencia", "z eficiência", 2], ["risco", "Abaixo da média", null, (v) => v ? "sim" : "não"]];
+  $("#tblEtapas").innerHTML = "<thead><tr>" + C.map(([, l, d]) => `<th class="${d != null ? "num" : ""}">${l}</th>`).join("") + "</tr></thead><tbody>" +
+    E.etapas.map((r) => "<tr>" + C.map(([k, , d, f]) => `<td class="${d != null ? "num" : ""}">${f ? f(r[k]) : d != null ? num(r[k], d) : esc(r[k])}</td>`).join("") + "</tr>").join("") + "</tbody>";
+})();
+
 const AL = D.alunos;
 const ACAO = (s) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const opts = (sel, todos, vals, fmt = (v) => v) => { sel.innerHTML = `<option value="">${todos}</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join(""); };
