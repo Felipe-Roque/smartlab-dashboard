@@ -135,6 +135,14 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
 .persona dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 tr.hl td { background: var(--wash); }
 .cmp td { white-space: normal; min-width: 160px; }
+.btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { background: var(--wash); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 12px; color: var(--muted); }
+#tblAlunosCru tbody tr { cursor: pointer; }
+#tblAlunosCru tbody tr.sel td { background: var(--wash); }
+td.param { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--ink-2); white-space: normal; min-width: 220px; }
 </style>
 </head>
 <body>
@@ -145,7 +153,7 @@ tr.hl td { background: var(--wash); }
       <p class="sub">Log do SmartLab Studio, abr–nov/2026 · 139 alunos · 10.403 eventos · segmentação de alunos por padrão de uso</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <span class="badge">Somente leitura · dados agregados</span>
+      <span class="badge">Somente leitura · alunos anonimizados</span>
       <button class="theme-btn" id="themeBtn" type="button">Tema</button>
     </div>
   </header>
@@ -153,6 +161,7 @@ tr.hl td { background: var(--wash); }
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" aria-controls="t-achados" id="b-achados">Principais achados</button>
     <button role="tab" aria-selected="false" aria-controls="t-perfis" id="b-perfis">Perfis de alunos</button>
+    <button role="tab" aria-selected="false" aria-controls="t-dados" id="b-dados">Dados crus</button>
     <button role="tab" aria-selected="false" aria-controls="t-metodo" id="b-metodo">Método</button>
   </nav>
 
@@ -196,6 +205,34 @@ tr.hl td { background: var(--wash); }
     <div class="tbl-wrap"><table id="tblK"></table></div>
   </section>
 
+  <!-- ===================== DADOS CRUS ===================== -->
+  <section role="tabpanel" id="t-dados" aria-labelledby="b-dados" hidden>
+    <h2>Alunos</h2>
+    <p class="note">Uma linha por aluno. O código "Aluno NNN" é aleatório e não tem relação com o nome. Clique numa linha para ver os eventos desse aluno. Clique no cabeçalho para ordenar.</p>
+    <div class="filters">
+      <input type="search" id="fAluno" placeholder="Buscar código ou turma" aria-label="Buscar código ou turma">
+      <select id="fCurso" aria-label="Curso"></select>
+      <select id="fPerfil" aria-label="Perfil"></select>
+      <button class="btn" type="button" id="csvAlunos">Baixar CSV</button>
+      <span class="count" id="cAlunos"></span>
+    </div>
+    <div class="tbl-wrap" style="max-height:60vh"><table id="tblAlunosCru"></table></div>
+
+    <h2>Eventos</h2>
+    <p class="note">Log de interações dos alunos (perfil docente excluído). Datas exatas não são publicadas: "Dia" conta a partir do primeiro evento do aluno (dia 1) e "Hora" é a hora local. "Intervalo" é o tempo desde o evento anterior do mesmo aluno.</p>
+    <div class="filters">
+      <select id="eAluno" aria-label="Aluno"></select>
+      <select id="eSit" aria-label="Situação de aprendizagem"></select>
+      <select id="eCat" aria-label="Categoria"></select>
+      <select id="eAcao" aria-label="Ação"></select>
+      <button class="btn" type="button" id="eLimpar">Limpar filtros</button>
+      <button class="btn" type="button" id="csvEventos">Baixar CSV</button>
+      <span class="count" id="cEventos"></span>
+    </div>
+    <div class="tbl-wrap"><table id="tblEventos"></table></div>
+    <div class="pager"><button class="btn" type="button" id="pgAnt">Anterior</button><span id="pgInfo"></span><button class="btn" type="button" id="pgProx">Próxima</button></div>
+  </section>
+
   <!-- ===================== MÉTODO ===================== -->
   <section role="tabpanel" id="t-metodo" aria-labelledby="b-metodo" hidden>
     <h2>Dados</h2>
@@ -222,8 +259,9 @@ tr.hl td { background: var(--wash); }
     <h2>Dados publicados</h2>
     <div class="card">
       <ul class="clean">
-        <li>Só agregados: medianas por perfil, totais por curso e coordenadas PCA sem identificador.</li>
-        <li>Nomes, e-mails e turmas individuais dos alunos não são publicados. Cursos aparecem só como totais por perfil.</li>
+        <li>Alunos aparecem só como "Aluno NNN", um código aleatório. Nomes, e-mails e o perfil docente não são publicados.</li>
+        <li>Datas exatas não são publicadas: os eventos trazem o dia relativo ao primeiro evento do aluno e a hora do dia.</li>
+        <li>Turma, curso, situação, etapa, passo e os parâmetros técnicos das ações (ids de máquina, etapa, dúvida e pausa) são mantidos.</li>
       </ul>
     </div>
     <h2>Limitações</h2>
@@ -387,6 +425,88 @@ legend($("#lgPca"), ORDEM.map((c) => [CL[c].nome, CL[c].cor]));
     el("text", { x: L + w + 6, y: yy + 13, class: "val" }, svg).textContent = num(v);
   });
 })();
+
+// ---------- dados crus
+const AL = D.alunos, EV = D.eventos, DIC = EV.dic;
+const ACAO = (s) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const opts = (sel, todos, vals, fmt = (v) => v) => { sel.innerHTML = `<option value="">${todos}</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join(""); };
+function baixarCSV(nome, cab, linhas) {
+  const q = (v) => { const s = v == null ? "" : String(v); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const txt = "﻿" + [cab, ...linhas].map((l) => l.map(q).join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// tabela ordenável genérica: cols [{k, l, num, fmt}]
+function tabela(tbl, cols, rows, estado, onRow) {
+  const s = estado.sort;
+  const ord = s ? [...rows].sort((a, b) => { const x = a[s.k], y = b[s.k]; const r = x == null ? 1 : y == null ? -1 : (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR")); return s.dir * r; }) : rows;
+  tbl.innerHTML = "<thead><tr>" + cols.map((c) => `<th class="${c.num ? "num" : ""}" data-k="${c.k}" ${s && s.k === c.k ? `aria-sort="${s.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.l}</th>`).join("") + "</tr></thead><tbody>" +
+    ord.map((r, i) => `<tr data-i="${i}" class="${estado.sel && estado.sel === r.cod ? "sel" : ""}">` + cols.map((c) => `<td class="${c.num ? "num" : ""}">${c.fmt ? c.fmt(r[c.k], r) : esc(r[c.k] ?? "—")}</td>`).join("") + "</tr>").join("") + "</tbody>";
+  tbl.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => { const k = th.dataset.k; estado.sort = { k, dir: s && s.k === k ? -s.dir : (cols.find((c) => c.k === k).num ? -1 : 1) }; estado.render(); }));
+  if (onRow) tbl.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", () => onRow(ord[+tr.dataset.i])));
+  return ord;
+}
+const nd = (x, d) => x == null ? "—" : num(x, typeof d === "number" ? d : 2);
+const COLS_AL = [
+  { k: "cod", l: "Aluno" }, { k: "turma", l: "Turma" }, { k: "curso", l: "Curso" },
+  { k: "perfil", l: "Perfil", fmt: (v) => { const c = Object.keys(CL).find((j) => CL[j].nome === v); return c ? `<span class="legend" style="display:inline-flex;margin:0"><span><i style="background:var(${CL[c].cor})"></i>${v}</span></span>` : `<span style="color:var(--muted)">${v}</span>`; } },
+  { k: "eventos", l: "Eventos", num: 1, fmt: (v) => num(v, 0) }, { k: "dias", l: "Dias", num: 1, fmt: (v) => num(v, 0) },
+  { k: "etapas", l: "Etapas", num: 1, fmt: (v) => num(v, 0) }, { k: "situacoes", l: "Situações", num: 1, fmt: (v) => num(v, 0) },
+  { k: "tempo_h", l: "Tempo (h)", num: 1, fmt: (v) => nd(v, 1) }, { k: "eficiencia", l: "Eficiência", num: 1, fmt: nd },
+  { k: "retrocesso", l: "Taxa retrocesso", num: 1, fmt: nd }, { k: "ajuda_etapa", l: "Ajuda / etapa", num: 1, fmt: nd },
+  { k: "abaixo_media", l: "Etapas abaixo da média", num: 1, fmt: nd },
+];
+const stAl = { sort: { k: "cod", dir: 1 }, sel: null };
+opts($("#fCurso"), "Todos os cursos", [...new Set(AL.map((a) => a.curso).filter(Boolean))].sort());
+opts($("#fPerfil"), "Todos os perfis", [...ORDEM.map((c) => CL[c].nome), "Sem etapa"]);
+let alFiltrados = AL;
+stAl.render = () => {
+  const q = $("#fAluno").value.trim().toLowerCase(), cu = $("#fCurso").value, pe = $("#fPerfil").value;
+  alFiltrados = AL.filter((a) => (!q || a.cod.toLowerCase().includes(q) || a.turma.toLowerCase().includes(q)) && (!cu || a.curso === cu) && (!pe || a.perfil === pe));
+  alFiltrados = tabela($("#tblAlunosCru"), COLS_AL, alFiltrados, stAl, (a) => { stAl.sel = a.cod; $("#eAluno").value = a.cod; stEv.pag = 0; stAl.render(); stEv.render(); $("#tblEventos").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("#cAlunos").textContent = `${alFiltrados.length} de ${AL.length} alunos`;
+};
+["#fAluno", "#fCurso", "#fPerfil"].forEach((s) => $(s).addEventListener("input", stAl.render));
+$("#csvAlunos").addEventListener("click", () => baixarCSV("smartlab_alunos.csv", COLS_AL.map((c) => c.l), alFiltrados.map((a) => COLS_AL.map((c) => a[c.k]))));
+stAl.render();
+
+// eventos
+const EVR = EV.linhas.map((r) => ({ aluno: AL[r[0]].cod, dia: r[1], hora: r[2], intervalo: r[3], acao: DIC.acao[r[4]] ?? "", categoria: DIC.categoria[r[5]] ?? "", sit: DIC.situacao_aprendizagem[r[6]] ?? "", etapa: DIC.etapa[r[7]] ?? "", passo: r[8], params: r[9] }));
+const COLS_EV = [
+  { k: "aluno", l: "Aluno" }, { k: "dia", l: "Dia", num: 1, fmt: (v) => num(v, 0) }, { k: "hora", l: "Hora" },
+  { k: "intervalo", l: "Intervalo", num: 1, fmt: (v) => v == null ? "—" : v < 60 ? v + " s" : v < 3600 ? Math.round(v / 60) + " min" : v < 86400 ? num(v / 3600, 1) + " h" : num(v / 86400, 0) + " d" },
+  { k: "categoria", l: "Categoria" }, { k: "acao", l: "Ação", fmt: (v) => esc(ACAO(v)) }, { k: "sit", l: "Situação" },
+  { k: "etapa", l: "Etapa" }, { k: "passo", l: "Passo" }, { k: "params", l: "Parâmetros", fmt: (v) => `<span class="param">${esc(v)}</span>` },
+];
+const POR_PAG = 100;
+const stEv = { sort: null, pag: 0 };
+opts($("#eAluno"), "Todos os alunos", AL.map((a) => a.cod));
+opts($("#eSit"), "Todas as situações", DIC.situacao_aprendizagem);
+opts($("#eCat"), "Todas as categorias", DIC.categoria, ACAO);
+opts($("#eAcao"), "Todas as ações", DIC.acao, ACAO);
+let evFiltrados = EVR;
+stEv.render = () => {
+  const al = $("#eAluno").value, si = $("#eSit").value, ca = $("#eCat").value, ac = $("#eAcao").value;
+  evFiltrados = EVR.filter((e) => (!al || e.aluno === al) && (!si || e.sit === si) && (!ca || e.categoria === ca) && (!ac || e.acao === ac));
+  if (stEv.sort) { const s = stEv.sort; evFiltrados = [...evFiltrados].sort((a, b) => { const x = a[s.k], y = b[s.k]; return s.dir * (x == null ? 1 : y == null ? -1 : typeof x === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR")); }); }
+  const np = Math.max(1, Math.ceil(evFiltrados.length / POR_PAG));
+  stEv.pag = Math.min(stEv.pag, np - 1);
+  const pagina = evFiltrados.slice(stEv.pag * POR_PAG, (stEv.pag + 1) * POR_PAG);
+  const sortAtual = stEv.sort;
+  tabela($("#tblEventos"), COLS_EV, pagina, { sort: sortAtual, render: () => {} });
+  $("#tblEventos").querySelectorAll("th").forEach((th) => th.addEventListener("click", () => { const k = th.dataset.k; stEv.sort = { k, dir: sortAtual && sortAtual.k === k ? -sortAtual.dir : 1 }; stEv.pag = 0; stEv.render(); }));
+  $("#cEventos").textContent = `${num(evFiltrados.length, 0)} de ${num(EVR.length, 0)} eventos`;
+  $("#pgInfo").textContent = `página ${stEv.pag + 1} de ${np}`;
+  $("#pgAnt").disabled = stEv.pag === 0; $("#pgProx").disabled = stEv.pag >= np - 1;
+};
+["#eAluno", "#eSit", "#eCat", "#eAcao"].forEach((s) => $(s).addEventListener("input", () => { stEv.pag = 0; if (s === "#eAluno") { stAl.sel = $("#eAluno").value || null; stAl.render(); } stEv.render(); }));
+$("#eLimpar").addEventListener("click", () => { ["#eAluno", "#eSit", "#eCat", "#eAcao"].forEach((s) => { $(s).value = ""; }); stAl.sel = null; stEv.sort = null; stEv.pag = 0; stAl.render(); stEv.render(); });
+$("#pgAnt").addEventListener("click", () => { stEv.pag--; stEv.render(); });
+$("#pgProx").addEventListener("click", () => { stEv.pag++; stEv.render(); });
+$("#csvEventos").addEventListener("click", () => baixarCSV("smartlab_eventos.csv", ["Aluno", "Dia", "Hora", "Intervalo (s)", "Categoria", "Ação", "Situação", "Etapa", "Passo", "Parâmetros"], evFiltrados.map((e) => [e.aluno, e.dia, e.hora, e.intervalo, e.categoria, e.acao, e.sit, e.etapa, e.passo, e.params])));
+stEv.render();
 
 // ---------- tabs
 const tabs = [...document.querySelectorAll('[role="tab"]')];
