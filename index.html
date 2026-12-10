@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartLab Usinagem — Risco e perfis</title>
+<title>SmartLab Usinagem — Perfis de uso</title>
 <meta name="robots" content="noindex, nofollow">
 <style>
 :root {
@@ -141,8 +141,8 @@ tr.hl td { background: var(--wash); }
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>SmartLab Usinagem — risco e perfis de alunos</h1>
-      <p class="sub">Log do SmartLab Studio, abr–nov/2026 · 139 alunos · 10.403 eventos · reprodução adaptada de Caminha et al. (AIED)</p>
+      <h1>SmartLab Usinagem — perfis de uso dos alunos</h1>
+      <p class="sub">Log do SmartLab Studio, abr–nov/2026 · 139 alunos · 10.403 eventos · segmentação de alunos por padrão de uso</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="badge">Somente leitura · dados agregados</span>
@@ -152,7 +152,6 @@ tr.hl td { background: var(--wash); }
 
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" aria-controls="t-achados" id="b-achados">Principais achados</button>
-    <button role="tab" aria-selected="false" aria-controls="t-predicao" id="b-predicao">Predição de risco</button>
     <button role="tab" aria-selected="false" aria-controls="t-perfis" id="b-perfis">Perfis de alunos</button>
     <button role="tab" aria-selected="false" aria-controls="t-metodo" id="b-metodo">Método</button>
   </nav>
@@ -161,62 +160,20 @@ tr.hl td { background: var(--wash); }
   <section role="tabpanel" id="t-achados" aria-labelledby="b-achados">
     <div class="hero">
       <div class="card">
-        <div class="tile"><div class="label">AUC do risco na 1ª etapa, só com background</div></div>
-        <div class="value" id="heroAuc"></div>
-        <p class="note" style="margin:0">Random Forest, média de 10 repetições de validação cruzada. Um classificador aleatório fica em <b id="heroDummy"></b>.</p>
+        <div class="tile"><div class="label">Trajetórias que chegam à 3ª etapa</div></div>
+        <div class="value">24%</div>
+        <p class="note" style="margin:0">49 de 204 trajetórias (aluno × situação de aprendizagem). Parte das que pararam antes ainda pode estar em andamento.</p>
       </div>
       <div class="grid g4" id="kpiTiles"></div>
     </div>
 
     <h2>O que os dados mostram</h2>
-    <p class="note">Cinco achados, do mais ao menos importante para decisão.</p>
+    <p class="note">Quatro achados, do mais ao menos importante para decisão.</p>
     <div class="card" id="findings"></div>
 
     <h2>Quatro perfis de alunos</h2>
     <p class="note">Segmentação k-means (k = 4) dos 125 alunos que trabalharam em pelo menos uma etapa. Detalhes na aba Perfis de alunos.</p>
     <div class="grid g4" id="personasResumo"></div>
-  </section>
-
-  <!-- ===================== PREDIÇÃO ===================== -->
-  <section role="tabpanel" id="t-predicao" aria-labelledby="b-predicao" hidden>
-    <h2>Desempenho dos modelos por etapa</h2>
-    <p class="note">Média ± desvio-padrão em 10 repetições de validação cruzada 5-fold agrupada por aluno. A linha tracejada é um classificador aleatório estratificado.</p>
-    <div class="card">
-      <div class="head-row">
-        <div class="legend" id="lgModelos" style="margin:0"></div>
-        <div class="seg" role="group" aria-label="Métrica">
-          <button type="button" id="m-auc" data-m="auc" aria-pressed="true">AUC</button>
-          <button type="button" id="m-f1" data-m="f1" aria-pressed="false">F1</button>
-          <button type="button" id="m-recall" data-m="recall" aria-pressed="false">Recall</button>
-          <button type="button" id="m-precision" data-m="precision" aria-pressed="false">Precisão</button>
-        </div>
-      </div>
-      <div class="grid g2">
-        <div><h3>Risco de desempenho</h3><p class="note">Features das etapas anteriores a k. n = 204, 88, 49, 25.</p><div class="chart" id="chRisco"></div></div>
-        <div><h3>Abandono</h3><p class="note">Features até a etapa k, sem o progresso da própria etapa. n = 132, 58, 29.</p><div class="chart" id="chAbandono"></div></div>
-      </div>
-    </div>
-
-    <h2>Background × laboratório</h2>
-    <p class="note">Importância do Random Forest somada por grupo de features. O background perde peso conforme o aluno avança, como no artigo (RQ2).</p>
-    <div class="legend"><span><i style="background:var(--s1)"></i>Background (curso, turno, projeto, máquina, situações anteriores)</span><span><i style="background:var(--s3)"></i>Laboratório (tempo, eficiência, eventos, ajuda, desenho, pausas)</span></div>
-    <div class="grid g2">
-      <div class="card"><h3>Risco de desempenho</h3><div class="chart" id="chImpRisco"></div></div>
-      <div class="card"><h3>Abandono</h3><div class="chart" id="chImpAbandono"></div></div>
-    </div>
-
-    <h2>Features mais importantes (risco)</h2>
-    <p class="note">As 5 maiores importâncias do Random Forest em cada etapa.</p>
-    <div class="tbl-wrap"><table id="tblTop"></table></div>
-
-    <h2>Tabela completa</h2>
-    <div class="filters">
-      <div class="seg" role="group" aria-label="Alvo">
-        <button type="button" id="a-risco" data-a="risco" aria-pressed="true">Risco</button>
-        <button type="button" id="a-abandono" data-a="abandono" aria-pressed="false">Abandono</button>
-      </div>
-    </div>
-    <div class="tbl-wrap"><table id="tblMetricas"></table></div>
   </section>
 
   <!-- ===================== PERFIS ===================== -->
@@ -231,7 +188,7 @@ tr.hl td { background: var(--wash); }
     </div>
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><h3>Composição por curso</h3><p class="note">Persistentes são quase todos do TFME; Regulares concentram TMTR e TELM.</p><div class="legend" id="lgCurso"></div><div class="chart" id="chCurso"></div></div>
-      <div class="card"><h3>Risco médio por perfil</h3><p class="note">Fração das etapas do aluno rotuladas como risco (rótulo supervisionado).</p><div class="chart" id="chRiscoPerfil"></div></div>
+      <div class="card"><h3>Etapas com desempenho abaixo da média</h3><p class="note">Fração das etapas do aluno em que ele foi mais lento e voltou mais passos que a média da etapa.</p><div class="chart" id="chRiscoPerfil"></div></div>
     </div>
 
     <h2>Escolha de k</h2>
@@ -241,43 +198,40 @@ tr.hl td { background: var(--wash); }
 
   <!-- ===================== MÉTODO ===================== -->
   <section role="tabpanel" id="t-metodo" aria-labelledby="b-metodo" hidden>
-    <h2>Comparação com o artigo</h2>
+    <h2>Dados</h2>
     <div class="tbl-wrap">
       <table class="cmp">
-        <thead><tr><th></th><th>Artigo (acionamentos elétricos)</th><th>SmartLab Studio (usinagem)</th></tr></thead>
+        <thead><tr><th></th><th>Artigo de referência (acionamentos elétricos)</th><th>SmartLab Studio (usinagem)</th></tr></thead>
         <tbody>
           <tr><td><b>Amostra</b></td><td>2.329 alunos, 18.600 aluno-prática</td><td>139 alunos, 204 trajetórias aluno × situação, 393 aluno-etapa</td></tr>
           <tr><td><b>"Prática"</b></td><td>8 práticas sequenciais</td><td>k-ésima etapa trabalhada dentro de uma situação de aprendizagem (Projeto Morsa, Carro de Boi, PoC)</td></tr>
           <tr><td><b>Acurácia</b></td><td>acertos / tentativas</td><td>não registrada; substituída por eficiência de navegação = avanços / (avanços + retrocessos + saltos)</td></tr>
           <tr><td><b>Tempo</b></td><td>início até conclusão</td><td>tempo ativo entre eventos, com quebra de sessão após 4 h sem ação (inclui o tempo na máquina real)</td></tr>
           <tr><td><b>Background</b></td><td>idade, gênero, notas, matrículas</td><td>curso, modalidade e turno da turma; projeto; máquina; nº de situações anteriores</td></tr>
-          <tr><td><b>Avaliação</b></td><td>hold-out 75/25, tuning com 5-fold</td><td>validação cruzada 5-fold agrupada por aluno, repetida 10×, sem tuning; SMOTE só no treino</td></tr>
         </tbody>
       </table>
     </div>
-    <h2>Rótulos</h2>
+    <h2>Indicadores e segmentação</h2>
     <div class="card">
       <ul class="clean">
-        <li><b>Risco de desempenho (Eq. 1 adaptada):</b> z-score por situação e etapa, com extremos winsorizados em 5–95%. O aluno fica em risco quando é mais lento que a média (z<sub>tempo</sub> &gt; 0) e menos eficiente (z<sub>eficiência</sub> &lt; 0).</li>
-        <li><b>Abandono:</b> o aluno para depois da etapa k havendo etapas seguintes. Trajetórias com atividade nos últimos 30 dias do export ficam de fora, porque podem estar em andamento.</li>
-        <li><b>Modelos:</b> Regressão logística, Random Forest, XGBoost e CatBoost. A etapa k = 1 do risco usa só background, como a RQ1 do artigo.</li>
-        <li><b>Clustering:</b> 13 features agregadas por aluno, com log1p nas contagens e nos tempos e padronização; k-means com k = 2 a 8.</li>
+        <li><b>Etapa abaixo da média:</b> z-score por situação e etapa, com extremos winsorizados em 5–95%. A etapa conta quando o aluno foi mais lento que a média (z<sub>tempo</sub> &gt; 0) e menos eficiente na navegação (z<sub>eficiência</sub> &lt; 0), como na Eq. 1 de Caminha et al. (AIED).</li>
+        <li><b>Clustering:</b> 13 features agregadas por aluno, com log1p nas contagens e nos tempos e padronização; k-means com k = 2 a 8, escolhido k = 4.</li>
+        <li><b>Predição:</b> modelos de risco por etapa foram testados, mas ficaram fora do painel. A amostra cai para menos de 50 trajetórias a partir da 3ª etapa e os resultados não são estáveis o bastante para publicar.</li>
       </ul>
     </div>
     <h2>Dados publicados</h2>
     <div class="card">
       <ul class="clean">
-        <li>Só agregados: métricas de modelos, importâncias, medianas por perfil e coordenadas PCA sem identificador.</li>
+        <li>Só agregados: medianas por perfil, totais por curso e coordenadas PCA sem identificador.</li>
         <li>Nomes, e-mails e turmas individuais dos alunos não são publicados. Cursos aparecem só como totais por perfil.</li>
       </ul>
     </div>
     <h2>Limitações</h2>
     <div class="card">
       <ul class="clean">
-        <li>Parte do sinal do background na etapa 1 é artefato do rótulo. Em Carro de Boi quase ninguém volta passos, então a eficiência é constante e o risco é sempre (ou quase sempre) 0.</li>
-        <li>A partir da etapa 3 sobram menos de 50 trajetórias; na etapa 2 o risco fica no nível do acaso.</li>
         <li>O tempo mistura a interação com a tela e o trabalho na máquina real.</li>
-        <li>O log não tem evento de conclusão nem registro de erro. Uma replicação fiel precisaria do log do laboratório de acionamentos elétricos e da base acadêmica.</li>
+        <li>O log não tem evento de conclusão nem registro de erro; a eficiência de navegação é um substituto fraco para a acurácia.</li>
+        <li>Com 125 alunos e silhueta baixa, os perfis são descritivos e podem mudar com mais turmas.</li>
       </ul>
     </div>
   </section>
@@ -298,7 +252,6 @@ const num = (x, d = 2) => x == null ? "—" : Number(x).toLocaleString("pt-BR", 
 const pct = (x) => Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const MODELS = [["CatBoost", "--s1", "CatBoost"], ["LogisticRegression", "--s2", "Regressão logística"], ["RandomForest", "--s3", "Random Forest"], ["XGBoost", "--s5", "XGBoost"], ["Dummy (estratificado)", "--neutral", "Aleatório"]];
 const CL = {
   0: { nome: "Com dificuldade", cor: "--s2", txt: "Poucas etapas, mas muitos retrocessos, saltos de etapa e consultas à ajuda e ao desenho técnico." },
   1: { nome: "Persistentes", cor: "--s1", txt: "Avançam mais longe, em duas situações e vários dias, com retrocessos moderados." },
@@ -335,31 +288,24 @@ function hbarPath(x, y, w, h) {
   if (w <= 0) return "";
   return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
 }
-const ks = (alvo) => [...new Set(Object.keys(D[alvo]).map((s) => +s.split("|")[0]))].sort();
-const get = (alvo, k, m) => D[alvo][`${k}|${m}`];
 
 // ---------- achados
-const rf1 = get("risco", 1, "RandomForest"), dm1 = get("risco", 1, "Dummy (estratificado)");
-$("#heroAuc").textContent = num(rf1.auc_mean);
-$("#heroDummy").textContent = num(dm1.auc_mean);
-const ab1 = get("abandono", 1, "RandomForest");
 const tiles = [
   ["Alunos no log", "139", "125 trabalharam em ao menos uma etapa"],
   ["Trajetórias", "204", "aluno × situação de aprendizagem"],
-  ["Chegam à 3ª etapa", pct(49 / 204), "49 de 204 trajetórias"],
-  ["Em risco na 1ª etapa", pct(26 / 204), "mais lentos e menos eficientes"],
-  ["AUC do abandono, etapa 1", num(ab1.auc_mean), "Random Forest"],
-  ["Peso do laboratório na etapa 4", pct(D.risco_imp_grp["4"]["Laboratório"]), "importância RF, alvo risco"],
+  ["Situações de aprendizagem", "6", "Projeto Morsa, Carro de Boi e PoC, em torno e fresa"],
+  ["Etapas concluídas", "56%", "chegaram ao último passo"],
+  ["Tempo mediano por etapa", "40 min", "inclui o trabalho na máquina"],
+  ["Etapas com retrocesso", "25%", "voltou passo ou trocou de etapa"],
   ["Melhor silhueta (k-means)", "0,24", "alunos formam um contínuo"],
-  ["Perfil com dificuldade", D.n[0] + " alunos", "risco médio de " + num(D.mean_risco[0])],
+  ["Perfil com dificuldade", D.n[0] + " alunos", num(D.mean_risco[0]) + " das etapas abaixo da média"],
 ];
 $("#kpiTiles").innerHTML = tiles.map(([l, v, c]) => `<div class="card tile"><div class="label">${l}</div><div class="value">${v}</div><div class="ctx">${c}</div></div>`).join("");
 const findings = [
-  ["O risco já é previsível na primeira etapa", `Só com curso, turno, projeto e situações anteriores, o Random Forest chega a AUC ${num(rf1.auc_mean)}, contra ${num(dm1.auc_mean)} do acaso. Isso reproduz a RQ1 do artigo, com a ressalva de que parte do sinal vem de diferenças entre projetos.`],
-  ["Com o avanço, o comportamento no laboratório passa a pesar mais", `A importância do background cai de 100% na etapa 1 para ${pct(D.risco_imp_grp["4"]["Background"])} na etapa 4. Tempo, eficiência e eventos das etapas anteriores passam a dominar, como na RQ2 do artigo.`],
-  ["Abandonar a sequência é o sinal mais forte", `Mais da metade das trajetórias para na primeira etapa. O abandono é previsto com AUC ${num(ab1.auc_mean)} na etapa 1, principalmente pelo tempo e pelo volume de eventos.`],
-  ["Engajamento e dificuldade são eixos separados", `O k-means separa quem usa pouco (Exploradores, Regulares) de quem usa muito (Persistentes) e isola ${D.n[0]} alunos Com dificuldade: muitos retrocessos e consultas à ajuda, com risco médio de ${num(D.mean_risco[0])}.`],
-  ["A precisão do artigo não se reproduz", "Aqui só 13–24% dos alunos ficam em risco e a amostra cai para menos de 50 trajetórias a partir da etapa 3. O F1 fica entre 0,2 e 0,4, longe do 0,8–0,9 do artigo."],
+  ["A maioria dos alunos usa o laboratório de forma pontual", `Regulares e Exploradores somam ${D.n[3] + D.n[2]} dos ${NTOT} alunos: uma ou duas etapas, sem voltar passos. Só 24% das trajetórias chegam à 3ª etapa.`],
+  ["Engajamento e dificuldade são eixos separados", `O k-means separa quem usa pouco (Exploradores, Regulares) de quem usa muito (Persistentes) e isola ${D.n[0]} alunos Com dificuldade, que voltam passos e consultam ajuda e desenho técnico com frequência.`],
+  ["Os alunos com dificuldade concentram as etapas abaixo da média", `Nesse perfil, ${pct(D.mean_risco[0])} das etapas ficam abaixo da média (mais lentas e com mais retrocessos), contra ${pct(D.mean_risco[3])} nos Regulares. Retrocessos e consultas à ajuda são o sinal mais visível.`],
+  ["Os Persistentes vêm quase todos de um curso", `${D.curso[1].TFME} dos ${D.n[1]} Persistentes são do Técnico em Fabricação Mecânica (TFME), que usa o laboratório em duas situações e vários dias. O perfil reflete tanto a turma quanto o aluno.`],
 ];
 $("#findings").innerHTML = findings.map(([t, p], i) => `<div class="finding"><div class="n">${i + 1}</div><div><h3>${t}</h3><p>${p}</p></div></div>`).join("");
 
@@ -367,76 +313,13 @@ const hm = (s) => s >= 3600 ? num(s / 3600, 1) + " h" : Math.round(s / 60) + " m
 function personaCard(c, full) {
   const md = D.med[c];
   const linhas = full
-    ? [["Etapas trabalhadas", md.n_etapas], ["Etapa máxima", md.etapa_max], ["Situações", md.n_situacoes], ["Tempo total", hm(md.tempo_total)], ["Dias de uso", num(md.dias, 1)], ["Eventos por etapa", num(md.eventos_por_etapa, 1)], ["Taxa de retrocesso", num(md.taxa_retrocesso)], ["Ajuda por etapa", num(md.ajuda_por_etapa)], ["Desenho por etapa", num(md.desenho_por_etapa)], ["Progresso na etapa", num(md.progresso_medio)], ["Risco médio", num(D.mean_risco[c])]]
-    : [["Etapas", md.n_etapas], ["Tempo total", hm(md.tempo_total)], ["Taxa de retrocesso", num(md.taxa_retrocesso)], ["Risco médio", num(D.mean_risco[c])]];
+    ? [["Etapas trabalhadas", md.n_etapas], ["Etapa máxima", md.etapa_max], ["Situações", md.n_situacoes], ["Tempo total", hm(md.tempo_total)], ["Dias de uso", num(md.dias, 1)], ["Eventos por etapa", num(md.eventos_por_etapa, 1)], ["Taxa de retrocesso", num(md.taxa_retrocesso)], ["Ajuda por etapa", num(md.ajuda_por_etapa)], ["Desenho por etapa", num(md.desenho_por_etapa)], ["Progresso na etapa", num(md.progresso_medio)], ["Etapas abaixo da média", num(D.mean_risco[c])]]
+    : [["Etapas", md.n_etapas], ["Tempo total", hm(md.tempo_total)], ["Taxa de retrocesso", num(md.taxa_retrocesso)], ["Etapas abaixo da média", num(D.mean_risco[c])]];
   return `<div class="card persona" style="--pc:var(${CL[c].cor})"><h3>${CL[c].nome}</h3><div class="value">${D.n[c]}<small>alunos · ${pct(D.n[c] / NTOT)}</small></div><p>${CL[c].txt}</p><dl>${linhas.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div>`;
 }
 $("#personasResumo").innerHTML = ORDEM.map((c) => personaCard(c, false)).join("");
 $("#personas").innerHTML = ORDEM.map((c) => personaCard(c, true)).join("");
 
-// ---------- linhas por etapa
-legend($("#lgModelos"), MODELS.map(([, c, l]) => [l, c, true]));
-function linhas(host, alvo, met) {
-  const K = ks(alvo), W = 520, H = 260, L = 40, R = 12, T = 10, B = 28;
-  const svg = svgFor(host, W, H);
-  const x = (k) => L + (K.indexOf(k) + 0.5) * (W - L - R) / K.length, y = (v) => T + (1 - v) * (H - T - B);
-  for (let t = 0; t <= 5; t++) { const v = t / 5; el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gl" }, svg); el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = num(v, 1); }
-  el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), class: "ax" }, svg);
-  K.forEach((k) => { el("text", { x: x(k), y: H - 8, "text-anchor": "middle", class: "lbl" }, svg).textContent = "etapa " + k; });
-  MODELS.forEach(([m, cor], i) => {
-    const off = (i - 2) * 5, dummy = m.startsWith("Dummy");
-    const pts = K.map((k) => { const r = get(alvo, k, m); return r ? [x(k) + off, r[met + "_mean"], r[met + "_std"]] : null; }).filter(Boolean);
-    pts.forEach(([px, mu, sd]) => el("line", { x1: px, x2: px, y1: y(Math.min(1, mu + sd)), y2: y(Math.max(0, mu - sd)), stroke: `var(${cor})`, "stroke-width": 1.2, opacity: 0.45 }, svg));
-    el("polyline", { points: pts.map(([px, mu]) => `${px},${y(mu)}`).join(" "), fill: "none", stroke: `var(${cor})`, "stroke-width": 2, "stroke-dasharray": dummy ? "5 4" : "none" }, svg);
-    pts.forEach(([px, mu]) => el("circle", { cx: px, cy: y(mu), r: 3.5, fill: `var(${cor})` }, svg));
-  });
-  K.forEach((k) => {
-    const hit = el("rect", { x: x(k) - (W - L - R) / K.length / 2, y: T, width: (W - L - R) / K.length, height: H - T - B, fill: "transparent" }, svg);
-    hover(hit, `<b>Etapa ${k} · ${met.toUpperCase()}</b>` + MODELS.map(([m, c, l]) => { const r = get(alvo, k, m); return r ? trow(c, l, `${num(r[met + "_mean"])} ± ${num(r[met + "_std"])}`) : ""; }).join(""));
-  });
-}
-function desenhaLinhas(met) { linhas($("#chRisco"), "risco", met); linhas($("#chAbandono"), "abandono", met); }
-document.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => { document.querySelectorAll("[data-m]").forEach((o) => o.setAttribute("aria-pressed", o === b)); desenhaLinhas(b.dataset.m); }));
-desenhaLinhas("auc");
-
-// ---------- importância empilhada
-function empilhado(host, grp) {
-  const K = Object.keys(grp).sort(), W = 520, rh = 34, L = 64, R = 12, B = 24, H = K.length * rh + B;
-  const svg = svgFor(host, W, H), x = (f) => L + f * (W - L - R);
-  [0, 0.25, 0.5, 0.75, 1].forEach((t) => { el("line", { x1: x(t), x2: x(t), y1: 0, y2: H - B, class: "gl" }, svg); el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg).textContent = pct(t); });
-  K.forEach((k, i) => {
-    const yy = i * rh + 6, h = rh - 12, b = grp[k]["Background"], l = grp[k]["Laboratório"];
-    el("text", { x: L - 8, y: yy + h / 2 + 4, "text-anchor": "end", class: "lbl" }, svg).textContent = "etapa " + k;
-    el("rect", { x: x(0), y: yy, width: x(b) - x(0), height: h, fill: "var(--s1)" }, svg);
-    el("path", { d: hbarPath(x(b), yy, x(b + l) - x(b), h), fill: "var(--s3)" }, svg);
-    [[b / 2, b], [b + l / 2, l]].forEach(([c, v]) => { if (v > 0.12) { const t = el("text", { x: x(c), y: yy + h / 2 + 4, "text-anchor": "middle" }, svg); t.textContent = pct(v); t.style.fill = "#fff"; } });
-    hover(el("rect", { x: 0, y: yy - 6, width: W, height: rh, fill: "transparent" }, svg), `<b>Etapa ${k}</b>` + trow("--s1", "Background", pct(b)) + trow("--s3", "Laboratório", pct(l)));
-  });
-}
-empilhado($("#chImpRisco"), D.risco_imp_grp);
-empilhado($("#chImpAbandono"), D.abandono_imp_grp);
-
-// ---------- tabelas
-const LAB = ["tempo", "eficiencia", "progresso", "eventos", "ajuda", "desenho", "pausas", "retrocessos", "dias"];
-function nomeF(f) {
-  const m = f.match(/^(.*)_e(\d)$/);
-  if (m && LAB.includes(m[1])) return [`${m[1].replace("eficiencia", "eficiência")} (etapa ${m[2]})`, "--s3"];
-  return [f.replace("curso_", "curso ").replace("projeto_", "projeto ").replace("maquina_", "máquina ").replace("turno_", "turno ").replace("sit_previas", "situações anteriores"), "--s1"];
-}
-(() => {
-  const top = D.risco_imp_top, K = Object.keys(top);
-  let h = "<thead><tr><th class='num'>#</th>" + K.map((k) => `<th>Etapa ${k}</th>`).join("") + "</tr></thead><tbody>";
-  for (let i = 0; i < 5; i++) h += `<tr><td class="num">${i + 1}</td>` + K.map((k) => { const e = Object.entries(top[k])[i]; if (!e) return "<td></td>"; const [n, c] = nomeF(e[0]); return `<td><span class="legend" style="display:inline-flex;margin:0"><span><i style="background:var(${c})"></i>${esc(n)}</span></span> <span style="color:var(--muted)">${num(e[1])}</span></td>`; }).join("") + "</tr>";
-  $("#tblTop").innerHTML = h + "</tbody>";
-})();
-function tabelaMetricas(alvo) {
-  const mets = [["accuracy", "Acurácia"], ["precision", "Precisão"], ["recall", "Recall"], ["f1", "F1"], ["auc", "AUC"]];
-  let h = "<thead><tr><th class='num'>Etapa</th><th>Modelo</th>" + mets.map(([, l]) => `<th class='num'>${l}</th>`).join("") + "</tr></thead><tbody>";
-  ks(alvo).forEach((k) => MODELS.forEach(([m, c, l]) => { const r = get(alvo, k, m); if (!r) return; h += `<tr><td class="num">${k}</td><td><span class="legend" style="display:inline-flex;margin:0"><span><i style="background:var(${c})"></i>${l}</span></span></td>` + mets.map(([mm]) => `<td class="num">${num(r[mm + "_mean"])} <span style="color:var(--muted)">± ${num(r[mm + "_std"])}</span></td>`).join("") + "</tr>"; }));
-  $("#tblMetricas").innerHTML = h + "</tbody>";
-}
-document.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => { document.querySelectorAll("[data-a]").forEach((o) => o.setAttribute("aria-pressed", o === b)); tabelaMetricas(b.dataset.a); }));
-tabelaMetricas("risco");
 $("#tblK").innerHTML = "<thead><tr><th class='num'>k</th><th class='num'>Silhueta ↑</th><th class='num'>Davies-Bouldin ↓</th><th class='num'>Estabilidade ↑</th><th>Tamanhos</th></tr></thead><tbody>" +
   D.metk.map((r) => `<tr class="${r.k === 4 ? "hl" : ""}"><td class="num">${r.k}</td><td class="num">${num(r.silhueta)}</td><td class="num">${num(r.davies_bouldin)}</td><td class="num">${num(r.estabilidade_ari)}</td><td>${r.tamanhos}</td></tr>`).join("") + "</tbody>";
 
